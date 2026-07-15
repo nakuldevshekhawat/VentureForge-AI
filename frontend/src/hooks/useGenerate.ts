@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react'
-import { streamGenerate } from '@/services/api'
+import { useCallback, useState } from 'react'
+import { blueprintApi, streamGenerate } from '@/services/api'
 import type { AgentProgressStep, Blueprint, SectionKey } from '@/types'
 
 interface UseGenerateOptions {
@@ -68,10 +68,7 @@ export function useGenerate({ projectId, onBlueprint }: UseGenerateOptions) {
           },
           onDone: () => {
             setIsGenerating(false)
-            // Fetch the completed blueprint
-            import('@/services/api').then(({ blueprintApi }) => {
-              blueprintApi.getLatest(projectId).then(onBlueprint).catch(console.error)
-            })
+            blueprintApi.getLatest(projectId).then(onBlueprint).catch(console.error)
           },
           onError: (err) => {
             setIsGenerating(false)

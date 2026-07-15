@@ -23,7 +23,7 @@ ST-1 (Scaffold)
 ---
 
 ## Sub-Task 1 — Project Scaffolding & Configuration
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Establish the project root, dependency manifest, environment variable contract, local dev infrastructure (Docker Compose), and the full folder skeleton. Every subsequent sub-task depends on this foundation being correct.
@@ -152,7 +152,7 @@ CONVERSATION_TTL_HOURS=24
 ---
 
 ## Sub-Task 2 — IBM watsonx.ai LLM Client
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Provide a single, reusable async wrapper around the IBM watsonx.ai Python SDK. All agents and RAG pipeline use this client exclusively — no direct SDK calls outside this module.
@@ -201,7 +201,7 @@ class WatsonxClient:
 ---
 
 ## Sub-Task 3 — Database Clients
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Initialize typed, singleton clients for all four data stores. Each client encapsulates the connection, provides domain-specific methods, and is injected via FastAPI dependency injection.
@@ -293,7 +293,7 @@ def health_check() -> bool
 ---
 
 ## Sub-Task 4 — RAG Pipeline
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Build the complete Retrieval-Augmented Generation pipeline: document ingestion into Milvus, query-time embedding + retrieval with MMR re-ranking, and the `rag_retrieve` tool that agents call. Also create the one-time knowledge base seeding script.
@@ -385,7 +385,7 @@ async def rag_retrieve(
 ---
 
 ## Sub-Task 5 — Memory Architecture
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Implement the three-tier memory system. Tier 1 (working memory) is just Python state. Tiers 2 and 3 need concrete implementations. The `memory_tool.py` provides a unified interface for agents to read/write both tiers 2 and 3.
@@ -464,7 +464,7 @@ async def memory_write(
 ---
 
 ## Sub-Task 6 — Sub-Agents Implementation
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Implement all 5 domain sub-agents plus their system prompts. Each agent follows the same pattern: receive structured input, call tools (RAG, memory, calculator), build an augmented prompt, call Granite, parse structured output, and attach XAI metadata.
@@ -651,7 +651,7 @@ Respond in the following JSON format:
 ---
 
 ## Sub-Task 7 — Agent Orchestrator (LangGraph)
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Build the `OrchestratorAgent` as a LangGraph `StateGraph`. The graph nodes map to the orchestrator state machine from the architecture plan. The graph enforces agent dependencies, emits SSE progress events at each node transition, and produces the final `BlueprintDocument`.
@@ -774,7 +774,7 @@ except Exception:
 ---
 
 ## Sub-Task 8 — FastAPI Application & API Routes
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Build the complete REST API layer. This is the public face of the backend. It wires together all previous sub-tasks into HTTP endpoints with authentication, rate limiting, request validation, and SSE streaming.
@@ -1004,7 +1004,7 @@ async def generate_blueprint(
 ---
 
 ## Sub-Task 9 — Tests
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### Intent
 Provide unit tests for each module and one integration test for the full orchestrator pipeline. Tests use pytest + pytest-asyncio. External services are mocked.

@@ -32,3 +32,6 @@ build/
 *.swp
 Thumbs.db
 .DS_Store
+
+# Runtime-generated local data (Cloudant fallback)
+data/cloudant_db.json
