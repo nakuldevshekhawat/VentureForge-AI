@@ -1,0 +1,198 @@
+name: VentureForge AI — CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: us.icr.io
+  NAMESPACE: ventureforge
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+jobs:
+  # ── Backend Tests ──────────────────────────────────────────────────────────
+  backend-test:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install poetry==1.8.3
+          poetry install --with dev --no-interaction
+
+      - name: Run unit tests
+        run: poetry run pytest tests/unit/ -v --tb=short --cov=backend --cov-report=xml
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          file: ./coverage.xml
+          flags: backend
+        continue-on-error: true
+
+  # ── Frontend Tests ─────────────────────────────────────────────────────────
+  frontend-test:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm install
+
+      - name: Run tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build (type-check + bundle)
+        working-directory: frontend
+        run: npm run build
+        env:
+          VITE_API_URL: /api/v1
+          VITE_APPID_BYPASS: "true"
+
+  # ── Build + Push Backend Image ─────────────────────────────────────────────
+  build-backend:
+    name: Build Backend Image
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-test]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install IBM Cloud CLI
+        run: |
+          curl -fsSL https://clis.cloud.ibm.com/install/linux | sh
+          ibmcloud plugin install container-registry -f
+          ibmcloud plugin install code-engine -f
+
+      - name: IBM Cloud Login
+        run: |
+          ibmcloud login --apikey ${{ secrets.IBM_CLOUD_API_KEY }} -r us-south
+          ibmcloud cr login
+          ibmcloud cr namespace-add ${{ env.NAMESPACE }} || true
+
+      - name: Build & Push Backend
+        run: |
+          docker build \
+            -f deployment/Dockerfile.backend \
+            -t ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/backend:${{ github.sha }} \
+            -t ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/backend:latest \
+            .
+          docker push ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/backend:${{ github.sha }}
+          docker push ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/backend:latest
+
+  # ── Build + Push Frontend Image ────────────────────────────────────────────
+  build-frontend:
+    name: Build Frontend Image
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-test]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: IBM Cloud Login
+        run: |
+          curl -fsSL https://clis.cloud.ibm.com/install/linux | sh
+          ibmcloud plugin install container-registry -f
+          ibmcloud login --apikey ${{ secrets.IBM_CLOUD_API_KEY }} -r us-south
+          ibmcloud cr login
+
+      - name: Build & Push Frontend
+        run: |
+          docker build \
+            -f deployment/Dockerfile.frontend \
+            --build-arg VITE_API_URL=${{ secrets.VITE_API_URL }} \
+            --build-arg VITE_APPID_BYPASS=false \
+            --build-arg VITE_APPID_ISSUER=${{ secrets.APPID_ISSUER }} \
+            --build-arg VITE_APPID_CLIENT_ID=${{ secrets.APPID_CLIENT_ID }} \
+            -t ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/frontend:${{ github.sha }} \
+            -t ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/frontend:latest \
+            .
+          docker push ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/frontend:${{ github.sha }}
+          docker push ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/frontend:latest
+
+  # ── Deploy to IBM Code Engine ──────────────────────────────────────────────
+  deploy:
+    name: Deploy to IBM Code Engine
+    runs-on: ubuntu-latest
+    needs: [build-backend, build-frontend]
+    if: github.ref == 'refs/heads/main'
+    environment: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: IBM Cloud Login
+        run: |
+          curl -fsSL https://clis.cloud.ibm.com/install/linux | sh
+          ibmcloud plugin install code-engine -f
+          ibmcloud login --apikey ${{ secrets.IBM_CLOUD_API_KEY }} -r us-south
+          ibmcloud ce project select --name ventureforge-ai-prod
+
+      - name: Deploy Backend
+        run: |
+          ibmcloud ce application update \
+            --name ventureforge-backend \
+            --image ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/backend:${{ github.sha }}
+
+      - name: Deploy Frontend
+        run: |
+          ibmcloud ce application update \
+            --name ventureforge-frontend \
+            --image ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/frontend:${{ github.sha }}
+
+      - name: Verify deployment
+        run: |
+          sleep 30
+          BACKEND_URL=$(ibmcloud ce application get --name ventureforge-backend --output json | python3 -c "import sys,json; print(json.load(sys.stdin)['status']['url'])")
+          curl -f "${BACKEND_URL}/api/v1/health" || (echo "Health check failed" && exit 1)
+          echo "Deployment verified at ${BACKEND_URL}"
+
+  # ── Security Scan ──────────────────────────────────────────────────────────
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: [backend-test]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: 0

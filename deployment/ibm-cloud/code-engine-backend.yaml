@@ -1,0 +1,90 @@
+apiVersion: apps.codeengine.cloud.ibm.com/v1beta1
+kind: App
+metadata:
+  name: ventureforge-backend
+  # IBM Code Engine project: ventureforge-ai-prod
+spec:
+  image: us.icr.io/ventureforge/backend:latest
+  port: 8000
+  resources:
+    cpu: "0.5"
+    memory: "2Gi"
+  scale:
+    minScale: 0
+    maxScale: 3
+    concurrency: 10
+  env:
+    # IBM watsonx.ai
+    - name: WATSONX_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: WATSONX_API_KEY
+    - name: WATSONX_PROJECT_ID
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: WATSONX_PROJECT_ID
+    - name: WATSONX_URL
+      value: "https://us-south.ml.cloud.ibm.com"
+    - name: WATSONX_LLM_MODEL_ID
+      value: "ibm/granite-13b-chat-v2"
+    - name: WATSONX_EMBED_MODEL_ID
+      value: "ibm/slate-125m-english-rtrvr"
+    # Cloudant
+    - name: CLOUDANT_URL
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: CLOUDANT_URL
+    - name: CLOUDANT_APIKEY
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: CLOUDANT_APIKEY
+    # IBM COS
+    - name: COS_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: COS_API_KEY
+    - name: COS_INSTANCE_CRN
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: COS_INSTANCE_CRN
+    - name: COS_ENDPOINT
+      value: "https://s3.us-south.cloud-object-storage.appdomain.cloud"
+    # Milvus
+    - name: MILVUS_HOST
+      value: "milvus.ventureforge-internal.svc.cluster.local"
+    - name: MILVUS_PORT
+      value: "19530"
+    # Redis
+    - name: REDIS_URL
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: REDIS_URL
+    # App ID
+    - name: APPID_ISSUER
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: APPID_ISSUER
+    - name: APPID_JWKS_URI
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: APPID_JWKS_URI
+    - name: APPID_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: APPID_CLIENT_ID
+    - name: APPID_BYPASS
+      value: "false"
+    - name: APP_ENV
+      value: "production"
+    - name: LOG_LEVEL
+      value: "INFO"

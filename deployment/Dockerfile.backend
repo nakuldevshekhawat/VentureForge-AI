@@ -1,0 +1,51 @@
+# =============================================================================
+# VentureForge AI — Backend Dockerfile (multi-stage)
+# Stage 1: builder — installs all dependencies via Poetry
+# Stage 2: runtime — minimal image, non-root user, no dev deps
+# =============================================================================
+
+FROM python:3.11-slim AS builder
+
+# Install Poetry
+RUN pip install --no-cache-dir poetry==1.8.3
+
+WORKDIR /app
+
+# Copy dependency files first (layer cache)
+COPY pyproject.toml ./
+# Generate a lock file if not present
+RUN poetry config virtualenvs.in-project true \
+    && poetry install --without dev --no-interaction --no-ansi
+
+# Copy application source
+COPY backend/ ./backend/
+COPY ingestion/ ./ingestion/
+
+# =============================================================================
+FROM python:3.11-slim AS runtime
+
+WORKDIR /app
+
+# Create non-root user
+RUN addgroup --system vf && adduser --system --ingroup vf vfuser
+
+# Copy the virtual environment and source from builder
+COPY --from=builder /app/.venv ./.venv
+COPY --from=builder /app/backend ./backend
+COPY --from=builder /app/ingestion ./ingestion
+
+# Activate venv on PATH
+ENV PATH="/app/.venv/bin:$PATH"
+ENV PYTHONPATH="/app"
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Drop to non-root
+USER vfuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"
+
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

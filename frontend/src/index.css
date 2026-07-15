@@ -1,0 +1,111 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { @apply antialiased; }
+  body {
+    @apply bg-surface text-gray-900 font-sans transition-colors duration-200;
+  }
+  /* Dark mode body — plain CSS to avoid @apply keyword conflict */
+  .dark body {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+  /* Smooth transitions on dark mode toggle */
+  *, *::before, *::after {
+    transition-property: background-color, border-color, color;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white border border-border rounded-lg p-5 shadow-sm;
+  }
+  .btn-primary {
+    @apply bg-brand-500 text-white px-4 py-2 rounded-md text-sm font-medium
+           hover:bg-brand-600 active:bg-brand-700 transition-colors
+           disabled:opacity-50 disabled:cursor-not-allowed
+           shadow-sm;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-brand-500 border border-brand-500
+           px-4 py-2 rounded-md text-sm font-medium
+           hover:bg-brand-50 transition-colors;
+  }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  .badge-blue   { @apply badge bg-brand-100 text-brand-700; }
+  .badge-green  { @apply badge bg-green-100 text-green-700; }
+  .badge-amber  { @apply badge bg-amber-100 text-amber-700; }
+  .badge-red    { @apply badge bg-red-100   text-red-700; }
+  .badge-purple { @apply badge bg-purple-100 text-purple-700; }
+
+  .input {
+    @apply w-full border border-border rounded-md px-3 py-2 text-sm
+           focus:outline-none focus:ring-2 focus:border-brand-500
+           bg-white placeholder:text-muted
+           text-gray-900 transition-colors;
+  }
+  .section-heading {
+    @apply text-base font-semibold text-gray-900 mb-3;
+  }
+}
+
+/* ── Dark mode component overrides (plain CSS, no @apply variants) ─── */
+.dark .card {
+  background-color: #1e293b;
+  border-color: rgba(71, 85, 105, 0.6);
+}
+.dark .btn-ghost {
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.6);
+}
+.dark .btn-ghost:hover {
+  background-color: rgba(59, 130, 212, 0.1);
+}
+.dark .badge-blue   { background-color: rgba(59, 130, 212, 0.15); color: #93c5fd; }
+.dark .badge-green  { background-color: rgba(34, 197, 94, 0.15);  color: #86efac; }
+.dark .badge-amber  { background-color: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+.dark .badge-red    { background-color: rgba(239, 68, 68, 0.15);  color: #fca5a5; }
+.dark .badge-purple { background-color: rgba(168, 85, 247, 0.15); color: #d8b4fe; }
+.dark .input {
+  background-color: #1e293b;
+  border-color: rgba(71, 85, 105, 0.8);
+  color: #f1f5f9;
+}
+.dark .input::placeholder { color: #64748b; }
+.dark .input:focus { border-color: #3b82d4; }
+.dark .section-heading { color: #f1f5f9; }
+
+/* SSE progress bar shimmer — light and dark variants */
+.shimmer {
+  background: linear-gradient(90deg, #f7f8fa 25%, #e5e7eb 50%, #f7f8fa 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+.dark .shimmer {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Scrollbar — light */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f7f8fa; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* Scrollbar — dark */
+.dark ::-webkit-scrollbar-track { background: #0f172a; }
+.dark ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+

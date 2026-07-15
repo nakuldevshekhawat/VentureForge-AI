@@ -1,0 +1,29 @@
+apiVersion: apps.codeengine.cloud.ibm.com/v1beta1
+kind: App
+metadata:
+  name: ventureforge-frontend
+spec:
+  image: us.icr.io/ventureforge/frontend:latest
+  port: 80
+  resources:
+    cpu: "0.125"
+    memory: "256Mi"
+  scale:
+    minScale: 0
+    maxScale: 2
+    concurrency: 50
+  env:
+    - name: VITE_API_URL
+      value: "https://ventureforge-backend.ventureforge-prod.us-south.codeengine.appdomain.cloud/api/v1"
+    - name: VITE_APPID_BYPASS
+      value: "false"
+    - name: VITE_APPID_ISSUER
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: APPID_ISSUER
+    - name: VITE_APPID_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: ventureforge-secrets
+          key: APPID_CLIENT_ID

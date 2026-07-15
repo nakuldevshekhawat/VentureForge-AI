@@ -1,0 +1,40 @@
+# Production docker-compose override
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - milvus
+      - redis
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile.frontend
+      args:
+        VITE_API_URL: /api/v1
+        VITE_APPID_BYPASS: "true"
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+  # Override: Milvus with persistence
+  milvus:
+    volumes:
+      - milvus_data:/var/lib/milvus
+    restart: unless-stopped
+
+  redis:
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru --requirepass "${REDIS_PASSWORD:-changeme}"
+    restart: unless-stopped
+
+volumes:
+  milvus_data:
